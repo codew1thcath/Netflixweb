@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamFlix — Watch Anywhere</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #E50914;
+  --red-dark: #b20710;
+  --bg: #141414;
+  --bg2: #181818;
+  --bg3: #232323;
+  --text: #fff;
+  --text-muted: #b3b3b3;
+  --text-dim: #777;
+  --nav-h: 68px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Barlow', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #555; border-radius: 3px; }
+
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  height: var(--nav-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4%;
+  background: linear-gradient(to bottom, rgba(0,0,0,.85) 0%, transparent 100%);
+  transition: background .4s;
+}
+nav.scrolled { background: rgba(20,20,20,.97); }
+
+.nav-left { display: flex; align-items: center; gap: 28px; }
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 32px; color: var(--red);
+  letter-spacing: 2px; text-decoration: none; flex-shrink: 0;
+  line-height: 1;
+}
+.nav-links { display: flex; gap: 20px; }
+.nav-links a {
+  color: var(--text-muted); text-decoration: none;
+  font-size: 14px; font-weight: 400;
+  transition: color .2s;
+}
+.nav-links a:hover, .nav-links a.active { color: #fff; }
+
+.nav-right { display: flex; align-items: center; gap: 18px; }
+.nav-icon {
+  background: none; border: none; color: #fff; cursor: pointer;
+  font-size: 18px; padding: 4px; display: flex; align-items: center;
+}
+.nav-avatar {
+  width: 32px; height: 32px; background: var(--red);
+  border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+.hamburger {
+  display: none; flex-direction: column; gap: 5px;
+  cursor: pointer; background: none; border: none; padding: 4px;
+}
+.hamburger span { width: 22px; height: 2px; background: #fff; display: block; border-radius: 1px; transition: all .3s; }
+.hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+
+/* Mobile nav drawer */
+.mobile-menu {
+  display: none; position: fixed; top: var(--nav-h); left: 0; right: 0; bottom: 0;
+  background: rgba(20,20,20,.97); z-index: 999; padding: 2rem;
+  flex-direction: column; gap: 8px; overflow-y: auto;
+}
+.mobile-menu.open { display: flex; }
+.mobile-menu a {
+  color: #ccc; text-decoration: none; font-size: 18px; padding: 12px 0;
+  border-bottom: 1px solid #2a2a2a; font-weight: 500;
+}
+.mobile-menu a:last-child { border-bottom: none; }
+
+.hero {
+  position: relative; width: 100%; height: 85vh; min-height: 500px;
+  display: flex; align-items: flex-end;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to right, rgba(20,20,20,.95) 0%, rgba(20,20,20,.5) 50%, transparent 100%),
+    linear-gradient(to top, rgba(20,20,20,1) 0%, transparent 50%),
+    linear-gradient(135deg, #0d1b2a 0%, #1a0a1e 30%, #0a1628 60%, #0d2137 100%);
+}
+.hero-scene {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: flex-end;
+  overflow: hidden;
+}
+.hero-art {
+  width: 65%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.hero-art-inner {
+  width: 70%; height: 80%;
+  border-radius: 8px; overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg, #1a2a3a 0%, #2a1a3a 50%, #1a3a2a 100%);
+  display: flex; align-items: center; justify-content: center;
+  opacity: .55;
+}
+.hero-art-inner::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    45deg, transparent, transparent 20px,
+    rgba(255,255,255,.015) 20px, rgba(255,255,255,.015) 21px
+  );
+}
+.hero-giant-emoji {
+  font-size: clamp(80px, 12vw, 160px);
+  filter: drop-shadow(0 0 60px rgba(229,9,20,.3));
+}
+
+.hero-content {
+  position: relative; z-index: 2;
+  padding: 0 4% 5%;
+  max-width: 560px;
+}
+.hero-label {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(229,9,20,.15); border: 1px solid rgba(229,9,20,.4);
+  color: var(--red); font-size: 12px; font-weight: 600;
+  padding: 5px 12px; border-radius: 4px; letter-spacing: 1.5px;
+  text-transform: uppercase; margin-bottom: 14px;
+}
+.hero-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(42px, 7vw, 78px);
+  line-height: .95; letter-spacing: 1px;
+  margin-bottom: 16px;
+  text-shadow: 2px 2px 20px rgba(0,0,0,.8);
+}
+.hero-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  margin-bottom: 14px;
+}
+.hero-meta span { font-size: 13px; color: var(--text-muted); }
+.hero-meta .match { color: #46d369; font-weight: 600; }
+.hero-meta .rating { border: 1px solid var(--text-dim); padding: 1px 6px; border-radius: 2px; font-size: 12px; }
+.hero-desc {
+  font-size: 15px; color: #ccc; line-height: 1.6;
+  margin-bottom: 22px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hero-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 24px; border-radius: 4px; border: none;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  font-family: 'Barlow', sans-serif;
+  transition: opacity .2s, transform .1s;
+  text-decoration: none; flex-shrink: 0;
+}
+.btn:active { transform: scale(.97); }
+.btn-play { background: #fff; color: #000; }
+.btn-play:hover { background: rgba(255,255,255,.85); }
+.btn-info { background: rgba(109,109,110,.7); color: #fff; }
+.btn-info:hover { background: rgba(109,109,110,.5); }
+.play-icon { font-size: 20px; }
+
+.rows-section { padding: 0 0 40px; position: relative; z-index: 2; }
+
+.row { margin-bottom: 32px; }
+.row-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4%; margin-bottom: 12px;
+}
+.row-title {
+  font-size: clamp(14px, 2vw, 18px); font-weight: 600; color: #e5e5e5;
+  display: flex; align-items: center; gap: 10px;
+}
+.row-title .explore {
+  font-size: 12px; color: var(--red); font-weight: 600; letter-spacing: .5px;
+  cursor: pointer; opacity: 0; transition: opacity .2s; display: flex; align-items: center; gap: 4px;
+}
+.row:hover .explore { opacity: 1; }
+
+/* Scroll container */
+.scroll-wrapper { position: relative; }
+.scroll-btn {
+  position: absolute; top: 0; bottom: 0; width: 4%; z-index: 10;
+  background: rgba(20,20,20,.7); border: none; color: #fff; cursor: pointer;
+  font-size: 22px; display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .2s;
+}
+.scroll-btn.left { left: 0; border-radius: 0 4px 4px 0; }
+.scroll-btn.right { right: 0; border-radius: 4px 0 0 4px; }
+.scroll-wrapper:hover .scroll-btn { opacity: 1; }
+
+.cards-track {
+  display: flex; gap: 6px;
+  padding: 8px 4%;
+  overflow-x: auto; scroll-behavior: smooth;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.cards-track::-webkit-scrollbar { display: none; }
+.card {
+  flex-shrink: 0;
+  width: clamp(120px, 16vw, 220px);
+  aspect-ratio: 16/9;
+  border-radius: 4px; overflow: visible;
+  position: relative; cursor: pointer;
+  transition: transform .3s cubic-bezier(.25,.46,.45,.94), z-index 0s .15s;
+}
+.card:hover {
+  transform: scale(1.18);
+  z-index: 100;
+  transition: transform .3s cubic-bezier(.25,.46,.45,.94), z-index 0s 0s;
+}
+.card:first-child:hover { transform-origin: left center; }
+.card:last-child:hover { transform-origin: right center; }
+
+.card-inner {
+  width: 100%; height: 100%;
+  border-radius: 4px; overflow: hidden;
+  position: relative;
+}
+.card-bg { position: absolute; inset: 0; }
+.card-noise {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(
+    -45deg, transparent, transparent 3px,
+    rgba(255,255,255,.03) 3px, rgba(255,255,255,.03) 4px
+  );
+}
+.card-emoji {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(22px, 3.5vw, 42px);
+  opacity: .7;
+}
+.card-vignette {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,.8) 0%, transparent 60%);
+}
+.card-label {
+  position: absolute; bottom: 7px; left: 8px; right: 8px;
+  font-size: 11px; font-weight: 600; color: #fff;
+  text-shadow: 1px 1px 4px rgba(0,0,0,.8);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Card hover preview */
+.card-preview {
+  display: none; position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--bg2); border-radius: 0 0 6px 6px;
+  padding: 10px 12px; z-index: 101;
+  box-shadow: 0 8px 24px rgba(0,0,0,.7);
+}
+.card:hover .card-preview { display: block; }
+.preview-actions { display: flex; gap: 6px; margin-bottom: 8px; }
+.prev-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.5);
+  background: none; color: #fff; cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color .2s;
+}
+.prev-btn:hover { border-color: #fff; }
+.prev-btn.play { background: #fff; color: #000; border-color: #fff; font-size: 12px; }
+.preview-meta { display: flex; gap: 8px; align-items: center; font-size: 11px; }
+.prev-match { color: #46d369; font-weight: 600; }
+.prev-year { color: var(--text-muted); }
+.prev-age { border: 1px solid var(--text-dim); padding: 0 4px; border-radius: 2px; color: var(--text-muted); }
+.preview-genres { font-size: 10px; color: var(--text-muted); margin-top: 5px; }
+
+.card.top10 { width: clamp(150px, 20vw, 260px); aspect-ratio: unset; height: clamp(100px, 13vw, 160px); }
+.top10-num {
+  position: absolute; left: -18px; bottom: -8px; z-index: 1;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(70px, 10vw, 120px);
+  color: transparent; -webkit-text-stroke: 3px rgba(255,255,255,.15);
+  line-height: 1;
+  user-select: none;
+}
+
+.card.featured { width: clamp(180px, 24vw, 300px); aspect-ratio: 2/3; }
+.card.featured .card-emoji { font-size: clamp(36px, 5vw, 60px); }
+
+.categories {
+  display: flex; gap: 8px; padding: 0 4% 20px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.categories::-webkit-scrollbar { display: none; }
+.cat-pill {
+  flex-shrink: 0; padding: 8px 16px; border-radius: 4px;
+  border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07);
+  color: #ccc; font-size: 13px; cursor: pointer; white-space: nowrap;
+  transition: background .2s, color .2s;
+  font-family: 'Barlow', sans-serif;
+}
+.cat-pill:hover, .cat-pill.active { background: #fff; color: #000; border-color: #fff; }
+
+.promo-banner {
+  margin: 8px 4% 32px;
+  border-radius: 8px; overflow: hidden;
+  background: linear-gradient(135deg, #0f3460 0%, #533483 50%, #e94560 100%);
+  padding: 28px 32px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  flex-wrap: wrap;
+}
+.promo-text h3 { font-size: clamp(16px, 2.5vw, 22px); font-weight: 700; margin-bottom: 6px; }
+.promo-text p { font-size: 14px; color: rgba(255,255,255,.75); max-width: 500px; }
+.btn-promo { background: #fff; color: #000; white-space: nowrap; }
+.btn-promo:hover { background: rgba(255,255,255,.85); }
+
+footer {
+  background: var(--bg);
+  border-top: 1px solid #2a2a2a;
+  padding: 48px 4% 28px;
+}
+.footer-social { display: flex; gap: 18px; margin-bottom: 28px; }
+.social-btn {
+  width: 38px; height: 38px; border-radius: 4px;
+  border: 1.5px solid rgba(255,255,255,.25);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); cursor: pointer; font-size: 16px;
+  transition: border-color .2s, color .2s;
+}
+.social-btn:hover { border-color: #fff; color: #fff; }
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px 20px; margin-bottom: 24px;
+}
+.footer-links a {
+  color: var(--text-dim); font-size: 12px; text-decoration: none;
+  transition: color .2s;
+}
+.footer-links a:hover { color: var(--text-muted); text-decoration: underline; }
+.footer-service {
+  display: inline-block; border: 1px solid var(--text-dim);
+  color: var(--text-dim); font-size: 12px; padding: 5px 12px;
+  border-radius: 2px; margin-bottom: 20px; cursor: pointer;
+}
+.footer-bottom { color: var(--text-dim); font-size: 12px; }
+.search-overlay {
+  display: none; position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,.85); align-items: flex-start; justify-content: center; padding-top: 120px;
+}
+.search-overlay.open { display: flex; }
+.search-box {
+  width: min(600px, 90vw);
+  display: flex; align-items: center; gap: 0;
+  background: var(--bg2); border: 1.5px solid rgba(255,255,255,.4);
+  border-radius: 6px; overflow: hidden;
+}
+.search-box input {
+  flex: 1; background: none; border: none; outline: none;
+  color: #fff; font-size: 18px; padding: 16px 20px;
+  font-family: 'Barlow', sans-serif;
+}
+.search-box input::placeholder { color: var(--text-dim); }
+.search-close {
+  background: none; border: none; color: var(--text-muted);
+  font-size: 22px; padding: 14px 18px; cursor: pointer;
+}
+
+/* TABLET */
+@media (max-width: 1024px) {
+  .hero-art { width: 55%; }
+  .card { width: clamp(110px, 18vw, 180px); }
+}
+
+/* MOBILE */
+@media (max-width: 767px) {
+  :root { --nav-h: 58px; }
+
+  .logo { font-size: 26px; }
+  .nav-links { display: none; }
+  .hamburger { display: flex; }
+  .nav-icon.search-toggle { display: flex; }
+
+  .hero { height: 75vh; min-height: 420px; }
+  .hero-bg {
+    background:
+      linear-gradient(to top, rgba(20,20,20,1) 0%, rgba(20,20,20,.3) 60%, transparent 100%),
+      linear-gradient(135deg, #0d1b2a 0%, #1a0a1e 30%, #0a1628 60%, #0d2137 100%);
+  }
+  .hero-scene { opacity: .3; }
+  .hero-content { max-width: 100%; padding: 0 5% 8%; }
+  .hero-desc { display: none; }
+  .hero-meta .match { font-size: 12px; }
+  .btn { padding: 9px 18px; font-size: 14px; }
+
+  .card { width: clamp(120px, 42vw, 160px); }
+  .card.top10 { width: clamp(140px, 50vw, 190px); height: clamp(90px, 28vw, 120px); }
+  .card.featured { width: clamp(130px, 44vw, 160px); }
+  .top10-num { font-size: clamp(55px, 16vw, 90px); left: -14px; -webkit-text-stroke: 2px rgba(255,255,255,.15); }
+
+  .card-preview { display: none !important; }
+  .row { margin-bottom: 24px; }
+
+  .promo-banner { padding: 20px; }
+  .promo-banner .btn-promo { width: 100%; justify-content: center; }
+
+  .footer-links { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 400px) {
+  .card { width: clamp(100px, 44vw, 140px); }
+  .categories { padding: 0 4% 16px; }
+}
+.filtered-view {
+  display: none; padding: 0 4% 40px; animation: fadeInUp .35s ease;
+}
+.filtered-view.visible { display: block; }
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.filtered-header {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 20px; padding-top: 4px;
+}
+.filtered-header h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(22px, 4vw, 36px); letter-spacing: 1px; color: #fff;
+}
+.filtered-count {
+  background: rgba(229,9,20,.2); border: 1px solid rgba(229,9,20,.4);
+  color: var(--red); font-size: 12px; font-weight: 700;
+  padding: 3px 10px; border-radius: 20px; letter-spacing: .5px;
+}
+.filtered-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 16vw, 220px), 1fr));
+  gap: 8px;
+}
+.fg-card {
+  aspect-ratio: 16/9; border-radius: 6px; overflow: hidden;
+  position: relative; cursor: pointer;
+  transition: transform .3s cubic-bezier(.25,.46,.45,.94);
+  animation: cardPop .3s ease both;
+}
+.fg-card:nth-child(1)  { animation-delay: .03s; }
+.fg-card:nth-child(2)  { animation-delay: .06s; }
+.fg-card:nth-child(3)  { animation-delay: .09s; }
+.fg-card:nth-child(4)  { animation-delay: .12s; }
+.fg-card:nth-child(5)  { animation-delay: .15s; }
+.fg-card:nth-child(6)  { animation-delay: .18s; }
+.fg-card:nth-child(7)  { animation-delay: .21s; }
+.fg-card:nth-child(8)  { animation-delay: .24s; }
+.fg-card:nth-child(9)  { animation-delay: .27s; }
+.fg-card:nth-child(10) { animation-delay: .30s; }
+.fg-card:nth-child(n+11) { animation-delay: .33s; }
+@keyframes cardPop {
+  from { opacity: 0; transform: scale(.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.fg-card:hover { transform: scale(1.06); z-index: 10; }
+.fg-card-bg { position: absolute; inset: 0; }
+.fg-card-noise {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(-45deg,transparent,transparent 3px,rgba(255,255,255,.025) 3px,rgba(255,255,255,.025) 4px);
+}
+.fg-card-emoji {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(24px, 4vw, 48px); opacity: .75;
+}
+.fg-card-vignette { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.85) 0%, transparent 55%); }
+.fg-card-info {
+  position: absolute; bottom: 0; left: 0; right: 0; padding: 8px 10px;
+}
+.fg-card-title { font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fg-card-meta { display: flex; gap: 6px; align-items: center; }
+.fg-match { font-size: 10px; color: #46d369; font-weight: 600; }
+.fg-year  { font-size: 10px; color: #aaa; }
+.fg-age   { font-size: 9px; border: 1px solid #666; padding: 0 3px; border-radius: 2px; color: #aaa; }
+.filtered-empty {
+  text-align: center; padding: 60px 20px; color: var(--text-dim);
+}
+.filtered-empty .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.filtered-empty p { font-size: 16px; }
+
+@media (max-width: 767px) {
+  .filtered-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+}
+
+/* LARGE DESKTOP */
+@media (min-width: 1400px) {
+  .card { width: clamp(200px, 14vw, 260px); }
+  .cards-track { gap: 8px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ NAVBAR ══ -->
+<nav id="navbar">
+  <div class="nav-left">
+    <a class="logo" href="#">STREAMFLIX</a>
+    <div class="nav-links">
+      <a href="#" class="active">Home</a>
+      <a href="#">TV Shows</a>
+      <a href="#">Movies</a>
+      <a href="#">New &amp; Popular</a>
+      <a href="#">My List</a>
+      <a href="#">Browse by Language</a>
+    </div>
+  </div>
+  <div class="nav-right">
+    <button class="nav-icon search-toggle" onclick="toggleSearch()" title="Search">🔍</button>
+    <button class="nav-icon" title="Notifications">🔔</button>
+    <div class="nav-avatar" title="Profile">JD</div>
+    <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ══ MOBILE MENU ══ -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#" onclick="toggleMenu()">🏠 Home</a>
+  <a href="#" onclick="toggleMenu()">📺 TV Shows</a>
+  <a href="#" onclick="toggleMenu()">🎬 Movies</a>
+  <a href="#" onclick="toggleMenu()">🔥 New &amp; Popular</a>
+  <a href="#" onclick="toggleMenu()">❤️ My List</a>
+  <a href="#" onclick="toggleMenu()">🌐 Browse by Language</a>
+  <a href="#" onclick="toggleMenu()">🔍 Search</a>
+  <a href="#" onclick="toggleMenu()">👤 Profile — John Doe</a>
+  <a href="#" onclick="toggleMenu()">⚙️ Account Settings</a>
+  <a href="#" onclick="toggleMenu()">🚪 Sign Out</a>
+</div>
+
+<!-- ══ SEARCH OVERLAY ══ -->
+<div class="search-overlay" id="searchOverlay" onclick="closeSearchIfOutside(event)">
+  <div class="search-box">
+    <input type="text" placeholder="Titles, people, genres" autofocus id="searchInput">
+    <button class="search-close" onclick="toggleSearch()">✕</button>
+  </div>
+</div>
+
+<!-- ══ HERO ══ -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-scene">
+    <div class="hero-art">
+      <div class="hero-art-inner">
+        <div class="hero-noise"></div>
+        <div class="hero-giant-emoji">🎭</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-label">
+      <span style="color:var(--red);font-size:14px;">▶</span>
+      #1 IN THE WORLD TODAY
+    </div>
+    <h1 class="hero-title">Stranger<br>Things</h1>
+    <div class="hero-meta">
+      <span class="match">97% Match</span>
+      <span>2024</span>
+      <span class="rating">TV-14</span>
+      <span>4 Seasons</span>
+      <span style="color:#aaa;">★ 8.7</span>
+    </div>
+    <p class="hero-desc">When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces, and one very strange little girl. From the creators of the smash-hit Dark.</p>
+    <div class="hero-btns">
+      <button class="btn btn-play"><span class="play-icon">▶</span> Play</button>
+      <button class="btn btn-info">ⓘ More Info</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══ ROWS SECTION ══ -->
+<section class="rows-section">
+
+  <!-- Genre pills -->
+  <div class="categories">
+    <div class="cat-pill active" data-genre="all">All</div>
+    <div class="cat-pill" data-genre="action">Action</div>
+    <div class="cat-pill" data-genre="comedy">Comedy</div>
+    <div class="cat-pill" data-genre="drama">Drama</div>
+    <div class="cat-pill" data-genre="horror">Horror</div>
+    <div class="cat-pill" data-genre="sci-fi">Sci-Fi</div>
+    <div class="cat-pill" data-genre="romance">Romance</div>
+    <div class="cat-pill" data-genre="thriller">Thriller</div>
+    <div class="cat-pill" data-genre="documentary">Documentary</div>
+    <div class="cat-pill" data-genre="anime">Anime</div>
+    <div class="cat-pill" data-genre="kids">Kids</div>
+  </div>
+
+  <!-- Filtered View (shown when a genre pill is selected) -->
+  <div class="filtered-view" id="filtered-view"></div>
+
+  <!-- All Rows (hidden when a genre is selected) -->
+  <div id="all-rows">
+
+  <!-- Continue Watching -->
+  <div class="row">
+    <div class="row-header">
+      <div class="row-title">
+        Continue Watching for John
+        <span class="explore">Explore All ›</span>
+      </div>
+    </div>
+    <div class="scroll-wrapper">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)">‹</button>
+      <div class="cards-track">
+        <!-- progress bar overlay for "continue watching" cards -->
+        <div class="card" onclick="">
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#0f3460,#16213e);"></div>
+            <div class="card-noise"></div>
+            <div class="card-emoji">🦑</div>
+            <div class="card-vignette"></div>
+            <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:#333;z-index:5;">
+              <div style="width:65%;height:100%;background:var(--red);"></div>
+            </div>
+            <div class="card-label">Squid Game S2</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions">
+              <button class="prev-btn play">▶</button>
+              <button class="prev-btn">＋</button>
+              <button class="prev-btn">👍</button>
+              <button class="prev-btn" style="margin-left:auto;">⌄</button>
+            </div>
+            <div class="preview-meta">
+              <span class="prev-match">97% Match</span>
+              <span class="prev-year">2024</span>
+              <span class="prev-age">TV-MA</span>
+            </div>
+            <div class="preview-genres">Korean · Thriller · Drama</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#1a0a1e,#2d1b3d);"></div>
+            <div class="card-emoji">🕷️</div>
+            <div class="card-vignette"></div>
+            <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:#333;z-index:5;">
+              <div style="width:40%;height:100%;background:var(--red);"></div>
+            </div>
+            <div class="card-label">Wednesday S2</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions">
+              <button class="prev-btn play">▶</button>
+              <button class="prev-btn">＋</button>
+              <button class="prev-btn">👍</button>
+              <button class="prev-btn" style="margin-left:auto;">⌄</button>
+            </div>
+            <div class="preview-meta">
+              <span class="prev-match">93% Match</span>
+              <span class="prev-year">2024</span>
+              <span class="prev-age">TV-14</span>
+            </div>
+            <div class="preview-genres">Dark Comedy · Supernatural · Mystery</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#0a2a1e,#1a4a2a);"></div>
+            <div class="card-emoji">⚔️</div>
+            <div class="card-vignette"></div>
+            <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:#333;z-index:5;">
+              <div style="width:80%;height:100%;background:var(--red);"></div>
+            </div>
+            <div class="card-label">Arcane S2</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions">
+              <button class="prev-btn play">▶</button>
+              <button class="prev-btn">＋</button>
+              <button class="prev-btn">👍</button>
+              <button class="prev-btn" style="margin-left:auto;">⌄</button>
+            </div>
+            <div class="preview-meta">
+              <span class="prev-match">99% Match</span>
+              <span class="prev-year">2024</span>
+              <span class="prev-age">TV-14</span>
+            </div>
+            <div class="preview-genres">Animation · Fantasy · Action</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#0d2137,#1a3a5c);"></div>
+            <div class="card-emoji">👑</div>
+            <div class="card-vignette"></div>
+            <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:#333;z-index:5;">
+              <div style="width:20%;height:100%;background:var(--red);"></div>
+            </div>
+            <div class="card-label">The Crown S6</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions">
+              <button class="prev-btn play">▶</button>
+              <button class="prev-btn">＋</button>
+              <button class="prev-btn">👍</button>
+              <button class="prev-btn" style="margin-left:auto;">⌄</button>
+            </div>
+            <div class="preview-meta">
+              <span class="prev-match">88% Match</span>
+              <span class="prev-year">2023</span>
+              <span class="prev-age">TV-MA</span>
+            </div>
+            <div class="preview-genres">Historical Drama · Biography</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#0a1a1e,#1a2a2a);"></div>
+            <div class="card-emoji">🌀</div>
+            <div class="card-vignette"></div>
+            <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:#333;z-index:5;">
+              <div style="width:55%;height:100%;background:var(--red);"></div>
+            </div>
+            <div class="card-label">Dark S3</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions">
+              <button class="prev-btn play">▶</button>
+              <button class="prev-btn">＋</button>
+              <button class="prev-btn">👍</button>
+              <button class="prev-btn" style="margin-left:auto;">⌄</button>
+            </div>
+            <div class="preview-meta">
+              <span class="prev-match">95% Match</span>
+              <span class="prev-year">2020</span>
+              <span class="prev-age">TV-MA</span>
+            </div>
+            <div class="preview-genres">German · Sci-Fi · Thriller</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#1e0a0a,#3a1010);"></div>
+            <div class="card-emoji">🧟</div>
+            <div class="card-vignette"></div>
+            <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:#333;z-index:5;">
+              <div style="width:70%;height:100%;background:var(--red);"></div>
+            </div>
+            <div class="card-label">All of Us Are Dead</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions">
+              <button class="prev-btn play">▶</button>
+              <button class="prev-btn">＋</button>
+              <button class="prev-btn">👍</button>
+              <button class="prev-btn" style="margin-left:auto;">⌄</button>
+            </div>
+            <div class="preview-meta">
+              <span class="prev-match">91% Match</span>
+              <span class="prev-year">2022</span>
+              <span class="prev-age">TV-MA</span>
+            </div>
+            <div class="preview-genres">Korean · Horror · Action</div>
+          </div>
+        </div>
+      </div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)">›</button>
+    </div>
+  </div>
+
+  <!-- TOP 10 -->
+  <div class="row">
+    <div class="row-header">
+      <div class="row-title">
+        🔥 Top 10 in the Philippines Today
+        <span class="explore">Explore All ›</span>
+      </div>
+    </div>
+    <div class="scroll-wrapper">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)">‹</button>
+      <div class="cards-track">
+        <div class="card top10">
+          <div class="top10-num">1</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#2a0a0a,#e50914,#8b0000);"></div>
+            <div class="card-emoji">🦑</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">Squid Game S2</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">97%</span><span class="prev-year">2024</span><span class="prev-age">TV-MA</span></div>
+            <div class="preview-genres">Korean · Thriller</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">2</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#1a0a1e,#533483);"></div>
+            <div class="card-emoji">🕷️</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">Wednesday</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">93%</span><span class="prev-year">2024</span><span class="prev-age">TV-14</span></div>
+            <div class="preview-genres">Dark Comedy · Supernatural</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">3</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#0a3a1e,#1d6a40);"></div>
+            <div class="card-emoji">🌿</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">Baby Reindeer</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">96%</span><span class="prev-year">2024</span><span class="prev-age">TV-MA</span></div>
+            <div class="preview-genres">Drama · Dark Comedy</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">4</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#0d1b2a,#1e3a5c);"></div>
+            <div class="card-emoji">🌌</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">3 Body Problem</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">90%</span><span class="prev-year">2024</span><span class="prev-age">TV-MA</span></div>
+            <div class="preview-genres">Sci-Fi · Drama</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">5</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#1a1a0a,#3a3a10);"></div>
+            <div class="card-emoji">🔪</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">Beef</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">94%</span><span class="prev-year">2023</span><span class="prev-age">TV-MA</span></div>
+            <div class="preview-genres">Dark Comedy · Drama</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">6</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#1a0a2a,#2a1a3a);"></div>
+            <div class="card-emoji">🃏</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">Queen's Gambit</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">98%</span><span class="prev-year">2020</span><span class="prev-age">TV-MA</span></div>
+            <div class="preview-genres">Drama · Period</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">7</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#0a1e2a,#103a4a);"></div>
+            <div class="card-emoji">🤿</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">Outer Banks S4</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">85%</span><span class="prev-year">2024</span><span class="prev-age">TV-14</span></div>
+            <div class="preview-genres">Adventure · Teen · Drama</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">8</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#2a1a0a,#4a2a10);"></div>
+            <div class="card-emoji">🤠</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">Yellowstone</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">89%</span><span class="prev-year">2023</span><span class="prev-age">TV-MA</span></div>
+            <div class="preview-genres">Western · Drama</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">9</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#0a2a2a,#1a4a3a);"></div>
+            <div class="card-emoji">🐉</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">Avatar: The Way</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">82%</span><span class="prev-year">2022</span><span class="prev-age">PG-13</span></div>
+            <div class="preview-genres">Sci-Fi · Action · Adventure</div>
+          </div>
+        </div>
+        <div class="card top10">
+          <div class="top10-num">10</div>
+          <div class="card-inner">
+            <div class="card-bg" style="background:linear-gradient(135deg,#2a0a1a,#4a1030);"></div>
+            <div class="card-emoji">🩸</div>
+            <div class="card-vignette"></div>
+            <div class="card-label">The Fall of House Usher</div>
+          </div>
+          <div class="card-preview">
+            <div class="preview-actions"><button class="prev-btn play">▶</button><button class="prev-btn">＋</button><button class="prev-btn" style="margin-left:auto;">⌄</button></div>
+            <div class="preview-meta"><span class="prev-match">91%</span><span class="prev-year">2023</span><span class="prev-age">TV-MA</span></div>
+            <div class="preview-genres">Horror · Gothic · Drama</div>
+          </div>
+        </div>
+      </div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)">›</button>
+    </div>
+  </div>
+
+  <!-- Trending Now -->
+  <div class="row">
+    <div class="row-header">
+      <div class="row-title">Trending Now <span class="explore">Explore All ›</span></div>
+    </div>
+    <div class="scroll-wrapper">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)">‹</button>
+      <div class="cards-track">
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a1a2a,#1e3a5c);"></div><div class="card-emoji">🚀</div><div class="card-vignette"></div><div class="card-label">Lost in Space</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#2a1a0a,#5a3a1a);"></div><div class="card-emoji">🧠</div><div class="card-vignette"></div><div class="card-label">Mindhunter</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a2a1a,#2a5a3a);"></div><div class="card-emoji">🌿</div><div class="card-vignette"></div><div class="card-label">Ozark S4</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#1a0a2a,#3a1a5a);"></div><div class="card-emoji">🎭</div><div class="card-vignette"></div><div class="card-label">The OA</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#2a2a0a,#5a4a1a);"></div><div class="card-emoji">💀</div><div class="card-vignette"></div><div class="card-label">Peaky Blinders</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a1a2a,#1a3a5a);"></div><div class="card-emoji">🤖</div><div class="card-vignette"></div><div class="card-label">Black Mirror S7</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#2a0a0a,#5a1a1a);"></div><div class="card-emoji">👹</div><div class="card-vignette"></div><div class="card-label">Haunting of Hill House</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a2a2a,#1a5a4a);"></div><div class="card-emoji">🦠</div><div class="card-vignette"></div><div class="card-label">Pandemic</div></div></div>
+      </div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)">›</button>
+    </div>
+  </div>
+
+  <!-- Promo Banner -->
+  <div class="promo-banner">
+    <div class="promo-text">
+      <h3>📋 Your Watchlist Has 24 Titles</h3>
+      <p>Keep track of everything you want to watch. Available across all your devices — phone, tablet, smart TV, and laptop.</p>
+    </div>
+    <button class="btn btn-promo">View My List ›</button>
+  </div>
+
+  <!-- New Releases -->
+  <div class="row">
+    <div class="row-header">
+      <div class="row-title">🆕 New Releases <span class="explore">Explore All ›</span></div>
+    </div>
+    <div class="scroll-wrapper">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)">‹</button>
+      <div class="cards-track">
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#1e0a3a,#3a1a5a);"></div><div class="card-emoji">🌐</div><div class="card-vignette"></div><div class="card-label">Atlas</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a1e0a,#1a3a1a);"></div><div class="card-emoji">🐻</div><div class="card-vignette"></div><div class="card-label">Uglies</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#2a0a1a,#5a1a3a);"></div><div class="card-emoji">🌹</div><div class="card-vignette"></div><div class="card-label">Heart of Stone</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a0a2a,#1a1a5a);"></div><div class="card-emoji">🌊</div><div class="card-vignette"></div><div class="card-label">Damsel</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#2a1a0a,#5a3a1a);"></div><div class="card-emoji">🏹</div><div class="card-vignette"></div><div class="card-label">Rebel Moon</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a2a0a,#1a5a2a);"></div><div class="card-emoji">⚡</div><div class="card-vignette"></div><div class="card-label">Extraction 3</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#1a1a0a,#3a3a1a);"></div><div class="card-emoji">🎪</div><div class="card-vignette"></div><div class="card-label">The Electric State</div></div></div>
+      </div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)">›</button>
+    </div>
+  </div>
+
+  <!-- Movies for You -->
+  <div class="row">
+    <div class="row-header">
+      <div class="row-title">🎬 Movies for You <span class="explore">Explore All ›</span></div>
+    </div>
+    <div class="scroll-wrapper">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)">‹</button>
+      <div class="cards-track">
+        <div class="card featured"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(160deg,#0a1a2a,#1a3a5c,#0a2a3a);"></div><div class="card-emoji">🚂</div><div class="card-vignette"></div><div class="card-label">Snowpiercer</div></div></div>
+        <div class="card featured"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(160deg,#2a1a0a,#5a3a1a,#3a2a0a);"></div><div class="card-emoji">🏔️</div><div class="card-vignette"></div><div class="card-label">Nowhere</div></div></div>
+        <div class="card featured"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(160deg,#1a0a2a,#3a1a5a,#2a0a3a);"></div><div class="card-emoji">🦋</div><div class="card-vignette"></div><div class="card-label">The Moth</div></div></div>
+        <div class="card featured"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(160deg,#0a2a0a,#1a5a2a,#0a3a1a);"></div><div class="card-emoji">🌲</div><div class="card-vignette"></div><div class="card-label">Into the Forest</div></div></div>
+        <div class="card featured"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(160deg,#2a0a0a,#5a1a1a,#3a0a0a);"></div><div class="card-emoji">🧨</div><div class="card-vignette"></div><div class="card-label">Red Notice 2</div></div></div>
+        <div class="card featured"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(160deg,#0a1a1a,#1a3a3a,#0a2a2a);"></div><div class="card-emoji">🌊</div><div class="card-vignette"></div><div class="card-label">Sea Fever</div></div></div>
+      </div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)">›</button>
+    </div>
+  </div>
+
+  <!-- Anime -->
+  <div class="row">
+    <div class="row-header">
+      <div class="row-title">🍜 Anime <span class="explore">Explore All ›</span></div>
+    </div>
+    <div class="scroll-wrapper">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)">‹</button>
+      <div class="cards-track">
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#1a0a0a,#4a1010);"></div><div class="card-emoji">⚔️</div><div class="card-vignette"></div><div class="card-label">Demon Slayer S4</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a0a2a,#1a1a5a);"></div><div class="card-emoji">🫀</div><div class="card-vignette"></div><div class="card-label">Attack on Titan Final</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#1a1a0a,#4a4a10);"></div><div class="card-emoji">⚡</div><div class="card-vignette"></div><div class="card-label">Jujutsu Kaisen S3</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a1a0a,#1a4a1a);"></div><div class="card-emoji">🌿</div><div class="card-vignette"></div><div class="card-label">Spy x Family</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#2a0a1a,#5a1a3a);"></div><div class="card-emoji">🌸</div><div class="card-vignette"></div><div class="card-label">Kaguya-sama</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a1a2a,#1a3a4a);"></div><div class="card-emoji">🔬</div><div class="card-vignette"></div><div class="card-label">Dr. Stone S4</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#1a0a2a,#3a1a5a);"></div><div class="card-emoji">🦸</div><div class="card-vignette"></div><div class="card-label">One Piece</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#2a1a0a,#5a3a1a);"></div><div class="card-emoji">🎌</div><div class="card-vignette"></div><div class="card-label">Vinland Saga S3</div></div></div>
+      </div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)">›</button>
+    </div>
+  </div>
+
+  <!-- K-Dramas -->
+  <div class="row">
+    <div class="row-header">
+      <div class="row-title">🇰🇷 K-Dramas <span class="explore">Explore All ›</span></div>
+    </div>
+    <div class="scroll-wrapper">
+      <button class="scroll-btn left" onclick="scrollRow(this,-1)">‹</button>
+      <div class="cards-track">
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#1a0a1e,#3a1a4a);"></div><div class="card-emoji">🌸</div><div class="card-vignette"></div><div class="card-label">Crash Landing on You</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a1a0a,#1a3a1a);"></div><div class="card-emoji">🎀</div><div class="card-vignette"></div><div class="card-label">It's Okay Not to Be Okay</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#1a1a0a,#3a3a1a);"></div><div class="card-emoji">🏥</div><div class="card-vignette"></div><div class="card-label">Hospital Playlist</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a0a2a,#1a1a4a);"></div><div class="card-emoji">🎭</div><div class="card-vignette"></div><div class="card-label">Vincenzo</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#2a0a0a,#5a1a1a);"></div><div class="card-emoji">🩺</div><div class="card-vignette"></div><div class="card-label">My Mister</div></div></div>
+        <div class="card"><div class="card-inner"><div class="card-bg" style="background:linear-gradient(135deg,#0a1a2a,#1a3a5a);"></div><div class="card-emoji">🌊</div><div class="card-vignette"></div><div class="card-label">Twenty Five Twenty One</div></div></div>
+      </div>
+      <button class="scroll-btn right" onclick="scrollRow(this,1)">›</button>
+    </div>
+  </div><!-- /#all-rows -->
+
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-social">
+    <div class="social-btn">f</div>
+    <div class="social-btn">in</div>
+    <div class="social-btn">▶</div>
+    <div class="social-btn">ig</div>
+  </div>
+  <div class="footer-links">
+    <a href="#">Audio Description</a>
+    <a href="#">Investor Relations</a>
+    <a href="#">Legal Notices</a>
+    <a href="#">Help Centre</a>
+    <a href="#">Jobs</a>
+    <a href="#">Cookie Preferences</a>
+    <a href="#">Gift Cards</a>
+    <a href="#">Terms of Use</a>
+    <a href="#">Media Centre</a>
+    <a href="#">Privacy</a>
+    <a href="#">Contact Us</a>
+    <a href="#">Account</a>
+  </div>
+  <div class="footer-service">Service Code</div>
+  <div class="footer-bottom">© 2024 StreamFlix — Built to demonstrate responsive web design</div>
+</footer>
+
+<script>
+/* ── Navbar scroll effect ── */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 20);
+}, { passive: true });
+
+/* ── Hamburger menu ── */
+let menuOpen = false;
+function toggleMenu() {
+  menuOpen = !menuOpen;
+  document.getElementById('mobileMenu').classList.toggle('open', menuOpen);
+  document.getElementById('hamburger').classList.toggle('open', menuOpen);
+  document.body.style.overflow = menuOpen ? 'hidden' : '';
+}
+
+/* ── Search overlay ── */
+let searchOpen = false;
+function toggleSearch() {
+  searchOpen = !searchOpen;
+  document.getElementById('searchOverlay').classList.toggle('open', searchOpen);
+  if (searchOpen) { setTimeout(() => document.getElementById('searchInput').focus(), 100); }
+}
+function closeSearchIfOutside(e) {
+  if (e.target === document.getElementById('searchOverlay')) toggleSearch();
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (searchOpen) toggleSearch();
+    if (menuOpen) toggleMenu();
+  }
+});
+
+/* ── Horizontal scroll buttons ── */
+function scrollRow(btn, dir) {
+  const track = btn.closest('.scroll-wrapper').querySelector('.cards-track');
+  const scrollAmt = track.clientWidth * 0.75;
+  track.scrollBy({ left: dir * scrollAmt, behavior: 'smooth' });
+}
+
+/* ══════════════════════════════
+   GENRE CATALOG — all titles with metadata
+══════════════════════════════ */
+const CATALOG = [
+  /* ACTION */
+  { title:'Extraction 3',        emoji:'⚡', genres:['action'],                  match:92, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#0a2a0a,#1a5a2a)' },
+  { title:'The Old Guard 2',     emoji:'🗡️', genres:['action'],                  match:88, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#1a1a0a,#3a3a1a)' },
+  { title:'Red Notice 2',        emoji:'🧨', genres:['action','comedy'],          match:85, year:2024, age:'PG-13', bg:'linear-gradient(135deg,#2a0a0a,#5a1a1a)' },
+  { title:'Rebel Moon Pt. 2',    emoji:'🏹', genres:['action','sci-fi'],          match:79, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#2a1a0a,#5a3a1a)' },
+  { title:'Heart of Stone',      emoji:'🌹', genres:['action','thriller'],        match:83, year:2023, age:'PG-13', bg:'linear-gradient(135deg,#2a0a1a,#5a1a3a)' },
+  { title:'Atlas',               emoji:'🌐', genres:['action','sci-fi'],          match:80, year:2024, age:'PG-13', bg:'linear-gradient(135deg,#1e0a3a,#3a1a5a)' },
+  { title:'Damsel',              emoji:'🌊', genres:['action','drama'],           match:81, year:2024, age:'PG-13', bg:'linear-gradient(135deg,#0a0a2a,#1a1a5a)' },
+  { title:'Nimona',              emoji:'🦊', genres:['action','kids','comedy'],   match:97, year:2023, age:'PG',    bg:'linear-gradient(135deg,#1a0a2a,#4a1a5a)' },
+  /* COMEDY */
+  { title:'Beef',                emoji:'🔪', genres:['comedy','drama'],           match:94, year:2023, age:'TV-MA', bg:'linear-gradient(135deg,#1a1a0a,#3a3a1a)' },
+  { title:'Never Have I Ever S4',emoji:'💌', genres:['comedy','romance','drama'], match:91, year:2024, age:'TV-14', bg:'linear-gradient(135deg,#2a0a1a,#5a1a3a)' },
+  { title:'Schitt\'s Creek',     emoji:'🌻', genres:['comedy'],                  match:96, year:2020, age:'TV-14', bg:'linear-gradient(135deg,#2a1a0a,#5a3a1a)' },
+  { title:'The Witcher: Blood Origin',emoji:'🧝',genres:['comedy','action'],     match:72, year:2022, age:'TV-MA', bg:'linear-gradient(135deg,#0a1a0a,#1a3a1a)' },
+  { title:'The Politician',      emoji:'🗳️', genres:['comedy','drama'],           match:88, year:2020, age:'TV-MA', bg:'linear-gradient(135deg,#0a0a1a,#1a1a3a)' },
+  { title:'Emily in Paris S4',   emoji:'🗼', genres:['comedy','romance'],         match:82, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#1a0a0a,#4a1a2a)' },
+  { title:'Big Mouth S7',        emoji:'😬', genres:['comedy','kids'],            match:89, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#0a1a1a,#1a3a3a)' },
+  /* DRAMA */
+  { title:'The Crown S6',        emoji:'👑', genres:['drama'],                   match:88, year:2023, age:'TV-MA', bg:'linear-gradient(135deg,#0d2137,#1a3a5c)' },
+  { title:'Ozark S4',            emoji:'🌿', genres:['drama','thriller'],         match:95, year:2022, age:'TV-MA', bg:'linear-gradient(135deg,#0a2a1a,#2a5a3a)' },
+  { title:'Mindhunter',          emoji:'🧠', genres:['drama','thriller'],         match:96, year:2019, age:'TV-MA', bg:'linear-gradient(135deg,#2a1a0a,#5a3a1a)' },
+  { title:'The Diplomat S2',     emoji:'🎩', genres:['drama','thriller'],         match:93, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#0a1a2a,#1a3a5c)' },
+  { title:'Peaky Blinders',      emoji:'💀', genres:['drama','action'],           match:97, year:2022, age:'TV-MA', bg:'linear-gradient(135deg,#2a2a0a,#5a4a1a)' },
+  { title:'Queen\'s Gambit',     emoji:'🃏', genres:['drama'],                   match:98, year:2020, age:'TV-MA', bg:'linear-gradient(135deg,#1a0a2a,#2d1b3d)' },
+  { title:'Baby Reindeer',       emoji:'🌿', genres:['drama','comedy'],           match:96, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#0a3a1e,#1d6a40)' },
+  /* HORROR */
+  { title:'Haunting of Hill House',emoji:'👻',genres:['horror'],                 match:95, year:2018, age:'TV-MA', bg:'linear-gradient(135deg,#2a0a0a,#5a1a1a)' },
+  { title:'Fall of House Usher', emoji:'🩸', genres:['horror','drama'],           match:91, year:2023, age:'TV-MA', bg:'linear-gradient(135deg,#2a0a1a,#4a1030)' },
+  { title:'Midnight Mass',       emoji:'🕯️', genres:['horror','drama'],           match:92, year:2021, age:'TV-MA', bg:'linear-gradient(135deg,#0a0a1a,#1a1a3a)' },
+  { title:'All of Us Are Dead',  emoji:'🧟', genres:['horror','action'],          match:91, year:2022, age:'TV-MA', bg:'linear-gradient(135deg,#1e0a0a,#3a1010)' },
+  { title:'The Haunting of Bly Manor',emoji:'🌫️',genres:['horror','romance'],   match:88, year:2020, age:'TV-MA', bg:'linear-gradient(135deg,#0a1a1a,#1a3a3a)' },
+  { title:'Archive 81',          emoji:'📼', genres:['horror','sci-fi'],          match:86, year:2022, age:'TV-MA', bg:'linear-gradient(135deg,#1a0a0a,#3a1a1a)' },
+  /* SCI-FI */
+  { title:'Stranger Things S4',  emoji:'🌀', genres:['sci-fi','drama','horror'],  match:97, year:2022, age:'TV-14', bg:'linear-gradient(135deg,#0d1b2a,#1a0a1e)' },
+  { title:'3 Body Problem',      emoji:'🌌', genres:['sci-fi','drama'],           match:90, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#0d1b2a,#1e3a5c)' },
+  { title:'Lost in Space S3',    emoji:'🚀', genres:['sci-fi','action'],          match:85, year:2022, age:'TV-PG', bg:'linear-gradient(135deg,#0a1a2a,#1e3a5c)' },
+  { title:'Black Mirror S7',     emoji:'🤖', genres:['sci-fi','thriller'],        match:88, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#0a1a2a,#1a3a5a)' },
+  { title:'Dark S3',             emoji:'🌀', genres:['sci-fi','drama','thriller'],match:95, year:2020, age:'TV-MA', bg:'linear-gradient(135deg,#0a1a1a,#1a2a2a)' },
+  { title:'The OA',              emoji:'🎭', genres:['sci-fi','drama'],           match:91, year:2019, age:'TV-MA', bg:'linear-gradient(135deg,#1a0a2a,#3a1a5a)' },
+  { title:'Altered Carbon',      emoji:'💾', genres:['sci-fi','action','thriller'],match:84,year:2020, age:'TV-MA', bg:'linear-gradient(135deg,#0a0a2a,#1a1a5a)' },
+  { title:'The Electric State',  emoji:'🎪', genres:['sci-fi','action'],          match:78, year:2024, age:'PG-13', bg:'linear-gradient(135deg,#1a1a0a,#3a3a1a)' },
+  /* ROMANCE */
+  { title:'Bridgerton S3',       emoji:'💐', genres:['romance','drama'],          match:89, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#2a0a1a,#5a1a3a)' },
+  { title:'Emily in Paris S4',   emoji:'🗼', genres:['romance','comedy'],         match:82, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#1a0a0a,#4a1a2a)' },
+  { title:'The Kissing Booth 3', emoji:'💋', genres:['romance','comedy'],         match:76, year:2021, age:'PG-13', bg:'linear-gradient(135deg,#2a0a0a,#4a1a1a)' },
+  { title:'To All the Boys',     emoji:'💌', genres:['romance','comedy'],         match:85, year:2020, age:'PG',    bg:'linear-gradient(135deg,#1a0a1a,#3a1a3a)' },
+  { title:'Crash Landing on You',emoji:'🌸', genres:['romance','drama'],          match:96, year:2020, age:'TV-14', bg:'linear-gradient(135deg,#1a0a1e,#3a1a4a)' },
+  { title:'Twenty Five Twenty One',emoji:'🌊',genres:['romance','drama'],        match:94, year:2022, age:'TV-14', bg:'linear-gradient(135deg,#0a1a2a,#1a3a5a)' },
+  { title:'My Mister',           emoji:'🩺', genres:['romance','drama'],          match:97, year:2018, age:'TV-14', bg:'linear-gradient(135deg,#2a0a0a,#5a1a1a)' },
+  /* THRILLER */
+  { title:'Squid Game S2',       emoji:'🦑', genres:['thriller','drama'],         match:97, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#0f3460,#16213e)' },
+  { title:'Ripley',              emoji:'🗿', genres:['thriller','drama'],          match:93, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#1a2a3a,#0a1a2a)' },
+  { title:'Inventing Anna',      emoji:'💎', genres:['thriller','drama'],          match:86, year:2022, age:'TV-MA', bg:'linear-gradient(135deg,#1a1a0a,#3a3a10)' },
+  { title:'You S5',              emoji:'👁️', genres:['thriller','drama'],          match:88, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#0a1a0a,#1a3a1a)' },
+  { title:'Narcos Mexico S3',    emoji:'🌵', genres:['thriller','drama'],          match:92, year:2021, age:'TV-MA', bg:'linear-gradient(135deg,#2a1a0a,#4a2a0a)' },
+  { title:'Behind Her Eyes',     emoji:'🌙', genres:['thriller','drama'],          match:87, year:2021, age:'TV-MA', bg:'linear-gradient(135deg,#0a0a1a,#1a1a3a)' },
+  /* DOCUMENTARY */
+  { title:'Our Planet II',       emoji:'🌍', genres:['documentary'],              match:98, year:2023, age:'TV-G',  bg:'linear-gradient(135deg,#0a2a0a,#1a5a1a)' },
+  { title:'The Last Dance',      emoji:'🏀', genres:['documentary'],              match:97, year:2020, age:'TV-MA', bg:'linear-gradient(135deg,#0a1a2a,#1a3a5c)' },
+  { title:'Making a Murderer',   emoji:'🔍', genres:['documentary','thriller'],   match:93, year:2018, age:'TV-MA', bg:'linear-gradient(135deg,#1a1a0a,#3a3a1a)' },
+  { title:'High on the Hog',     emoji:'🍖', genres:['documentary'],              match:95, year:2021, age:'TV-PG', bg:'linear-gradient(135deg,#2a1a0a,#5a3a1a)' },
+  { title:'Formula 1: Drive to Survive',emoji:'🏎️',genres:['documentary'],       match:91, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#1a0a0a,#3a1010)' },
+  { title:'Seaspiracy',          emoji:'🐟', genres:['documentary'],              match:88, year:2021, age:'TV-14', bg:'linear-gradient(135deg,#0a1a2a,#1a3a4a)' },
+  { title:'The Tinder Swindler', emoji:'💔', genres:['documentary','thriller'],   match:89, year:2022, age:'TV-MA', bg:'linear-gradient(135deg,#1a0a1a,#3a1a3a)' },
+  /* ANIME */
+  { title:'Demon Slayer S4',     emoji:'⚔️', genres:['anime','action'],           match:99, year:2024, age:'TV-14', bg:'linear-gradient(135deg,#1a0a0a,#4a1010)' },
+  { title:'Jujutsu Kaisen S3',   emoji:'⚡', genres:['anime','action'],           match:98, year:2024, age:'TV-14', bg:'linear-gradient(135deg,#1a1a0a,#4a4a10)' },
+  { title:'Attack on Titan Final',emoji:'🫀',genres:['anime','action','drama'],   match:99, year:2023, age:'TV-MA', bg:'linear-gradient(135deg,#0a0a2a,#1a1a5a)' },
+  { title:'Spy x Family',        emoji:'🌿', genres:['anime','comedy','action'],  match:95, year:2023, age:'TV-PG', bg:'linear-gradient(135deg,#0a1a0a,#1a4a1a)' },
+  { title:'One Piece (Live)',     emoji:'🦸', genres:['anime','action','adventure'],match:90,year:2023,age:'TV-14',bg:'linear-gradient(135deg,#1a0a2a,#3a1a5a)' },
+  { title:'Kaguya-sama',         emoji:'🌸', genres:['anime','comedy','romance'], match:93, year:2023, age:'TV-14', bg:'linear-gradient(135deg,#2a0a1a,#5a1a3a)' },
+  { title:'Vinland Saga S3',     emoji:'🎌', genres:['anime','action','drama'],   match:96, year:2024, age:'TV-MA', bg:'linear-gradient(135deg,#2a1a0a,#5a3a1a)' },
+  { title:'Dr. Stone S4',        emoji:'🔬', genres:['anime','sci-fi'],           match:91, year:2024, age:'TV-PG', bg:'linear-gradient(135deg,#0a1a2a,#1a3a4a)' },
+  { title:'Arcane S2',           emoji:'⚔️', genres:['anime','action','drama'],   match:99, year:2024, age:'TV-14', bg:'linear-gradient(135deg,#0a2a1a,#1a4a2a)' },
+  /* KIDS */
+  { title:'Avatar: The Last Airbender',emoji:'🌊',genres:['kids','action','drama'],match:97,year:2024,age:'TV-Y7',bg:'linear-gradient(135deg,#0a1a2a,#1a3a4a)' },
+  { title:'The Mitchells vs Machines',emoji:'🤖',genres:['kids','comedy'],        match:99, year:2021, age:'PG',    bg:'linear-gradient(135deg,#1a0a2a,#4a1a5a)' },
+  { title:'Kung Fu Panda 4',     emoji:'🐼', genres:['kids','action','comedy'],   match:88, year:2024, age:'PG',    bg:'linear-gradient(135deg,#1a2a0a,#3a4a1a)' },
+  { title:'Klaus',               emoji:'🎁', genres:['kids'],                    match:97, year:2019, age:'PG',    bg:'linear-gradient(135deg,#0a0a2a,#1a1a4a)' },
+  { title:'Over the Moon',       emoji:'🌙', genres:['kids','romance'],           match:89, year:2020, age:'PG',    bg:'linear-gradient(135deg,#1a0a1a,#3a1a4a)' },
+  { title:'Trolls Band Together',emoji:'🎶', genres:['kids','comedy'],            match:80, year:2023, age:'PG',    bg:'linear-gradient(135deg,#2a0a2a,#5a1a5a)' },
+  { title:'Nimona',              emoji:'🦊', genres:['kids','action','comedy'],   match:97, year:2023, age:'PG',    bg:'linear-gradient(135deg,#1a0a2a,#4a1a5a)' },
+];
+
+const GENRE_LABELS = {
+  all:'All Titles', action:'Action', comedy:'Comedy', drama:'Drama',
+  horror:'Horror', 'sci-fi':'Sci-Fi', romance:'Romance', thriller:'Thriller',
+  documentary:'Documentary', anime:'Anime', kids:'Kids & Family'
+};
+const GENRE_ICONS = {
+  all:'🎬', action:'💥', comedy:'😂', drama:'🎭',
+  horror:'👻', 'sci-fi':'🚀', romance:'💕', thriller:'🔪',
+  documentary:'🎥', anime:'⛩️', kids:'🧸'
+};
+
+function buildFilteredView(genre) {
+  const fv = document.getElementById('filtered-view');
+  const ar = document.getElementById('all-rows');
+
+  if (genre === 'all') {
+    fv.classList.remove('visible');
+    ar.style.display = '';
+    return;
+  }
+
+  ar.style.display = 'none';
+  const matches = CATALOG.filter(t => t.genres.includes(genre));
+
+  if (matches.length === 0) {
+    fv.innerHTML = `
+      <div class="filtered-empty">
+        <div class="empty-icon">🎬</div>
+        <p>No titles found for this genre yet.</p>
+      </div>`;
+  } else {
+    const icon = GENRE_ICONS[genre] || '🎬';
+    const label = GENRE_LABELS[genre] || genre;
+    fv.innerHTML = `
+      <div class="filtered-header">
+        <h2>${icon} ${label}</h2>
+        <span class="filtered-count">${matches.length} titles</span>
+      </div>
+      <div class="filtered-grid">
+        ${matches.map(t => `
+          <div class="fg-card">
+            <div class="fg-card-bg" style="background:${t.bg};"></div>
+            <div class="fg-card-noise"></div>
+            <div class="fg-card-emoji">${t.emoji}</div>
+            <div class="fg-card-vignette"></div>
+            <div class="fg-card-info">
+              <div class="fg-card-title">${t.title}</div>
+              <div class="fg-card-meta">
+                <span class="fg-match">${t.match}% Match</span>
+                <span class="fg-year">${t.year}</span>
+                <span class="fg-age">${t.age}</span>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  fv.classList.add('visible');
+  window.scrollTo({ top: document.querySelector('.categories').offsetTop - 80, behavior: 'smooth' });
+}
+
+/* ── Category pills ── */
+document.querySelectorAll('.cat-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    buildFilteredView(pill.dataset.genre);
+  });
+});
+</script>
+</body>
+</html>
